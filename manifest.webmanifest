@@ -1,0 +1,24 @@
+{
+  "name": "キンニク図鑑",
+  "short_name": "キンニク図鑑",
+  "lang": "ja",
+  "description": "筋肉の起始・停止・支配神経・作用を覚える学習ゲーム",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#FFF3E3",
+  "theme_color": "#FFF3E3",
+  "icons": [
+    {
+      "src": "icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    }
+  ]
+}
