@@ -238,6 +238,13 @@ body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset
 .setting label{flex:1}
 input[type=range]{accent-color:var(--or);width:140px}
 @media (prefers-reduced-motion:reduce){*{animation-duration:.01s!important;transition-duration:.01s!important}}
+
+/* プロフィール */
+.avbox{position:relative;display:block}
+.avbox .av{width:118px;height:134px;display:block;background:radial-gradient(circle at 50% 55%,var(--cream) 0 58%,transparent 59%)}
+.hero .avbox .av{width:124px;height:140px}
+.avbox .buddy{position:absolute;right:-10px;bottom:-6px;width:52px;height:62px;filter:drop-shadow(2px 2px 0 rgba(31,22,17,.25))}
+.hero .bubble{font-size:13.5px}
 </style></head>
 <body>
 <div id="app"></div>
@@ -560,10 +567,13 @@ const DEF = () => ({
   ach: {}, stages: {}, srs: {}, best: {},
   set: {se: 0.7, supp: true},
   intro: false,
+  prof: {name: '', goal: '', buddy: 0, color: 'red', id: '', since: ''},
 });
 let S = DEF();
 function load() {
-  try { const raw = localStorage.getItem(KEY); if (raw) { const d = JSON.parse(raw); S = Object.assign(DEF(), d); S.stats = Object.assign(DEF().stats, d.stats || {}); S.set = Object.assign(DEF().set, d.set || {}); } } catch (e) {}
+  try { const raw = localStorage.getItem(KEY); if (raw) { const d = JSON.parse(raw); S = Object.assign(DEF(), d); S.stats = Object.assign(DEF().stats, d.stats || {}); S.set = Object.assign(DEF().set, d.set || {}); S.prof = Object.assign(DEF().prof, d.prof || {}); } } catch (e) {}
+  if (!S.prof.id) S.prof.id = String(10000000 + rnd(90000000));
+  if (!S.prof.since) S.prof.since = today();
   if (S.daily.date !== today()) S.daily = {date: today(), prog: {login: 1}, claimed: {}};
 }
 function save() { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} }
@@ -633,6 +643,7 @@ const IC = {
   search: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l5 5"/></svg>',
   can: '<svg viewBox="0 0 24 24"><rect x="5" y="4" width="14" height="17" rx="4" fill="#FF8A1F"/><rect x="5" y="9" width="14" height="6" fill="#FFE9D2"/><rect x="8" y="2" width="8" height="3" rx="1.5" fill="#C95F00"/><path d="M10 12h4" stroke="#C95F00" stroke-width="2" stroke-linecap="round"/></svg>',
   shard: '<svg viewBox="0 0 24 24"><path d="M12 2l7 7-7 13-7-13z" fill="#9D7BFF"/><path d="M12 2l3 7h-6z" fill="#C9B6FF"/></svg>',
+  user: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7"/></svg>',
   x: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>',
 };
 const can = n => `<span class="pill">${IC.can}${n}</span>`;
@@ -652,6 +663,15 @@ function nerveChip(n, tap = true) {
 // 筋腹（線維・陰影つき）→ 白い腱 → 骨（起始・停止）。形は筋の名前と頭の数で決める。
 const MC = {upper: ['#FF9F7E', '#E2553C', '#93261B'], lower: ['#FF9273', '#D7473A', '#86211A'], trunk: ['#FFAB88', '#E8664A', '#A2331F'], head: ['#FFB898', '#EC7656', '#AC4029']};
 let SVGN = 0;
+// プレイヤーのキンニクンの色（プロフィールで選ぶ）
+const AV_COL = {
+  red: {n: 'きんにく', c: ['#FF9F7E', '#E2553C', '#93261B']},
+  orange: {n: 'オレンジ', c: ['#FFC48A', '#FF8A2A', '#A84A00']},
+  pink: {n: 'もも', c: ['#FFC2D6', '#F2709A', '#9C2F55']},
+  purple: {n: 'ぶどう', c: ['#D8C2FF', '#9D72E8', '#56339A']},
+  mint: {n: 'ミント', c: ['#B9F0DC', '#3FBF94', '#1D6E52']},
+  blue: {n: 'ソーダ', c: ['#B8DCFF', '#4E9BEA', '#235A99']},
+};
 const R1 = v => Math.round(v * 10) / 10;
 function spPath(cx, t, b, w) {
   const h = b - t;
@@ -802,7 +822,7 @@ function chara(m, o = {}) {
 }
 // プレイヤーのキンニクン（レベルで太くなる）
 function avatar(mood) {
-  const b = bulk(), w = 24 + b * 1.6, col = MC.upper;
+  const b = bulk(), w = 24 + b * 1.6, col = (AV_COL[S.prof.color] || AV_COL.red).c;
   const sp = {parts: [{d: spPath(50, 22, 104, w), f: fSp(50, 22, 104, w, 5)}], tend: [[50, 24, 50, 8, 9, 5], [50, 102, 50, 114, 9, 5]], bones: boneH(50, 7, 18) + boneH(50, 115, 18), face: [50, 52, 1.05]};
   let s = `<svg viewBox="-12 0 124 122" class="av" aria-hidden="true">${CSS_CH}`;
   s += arms(50, 52, 1.05 + b * .06, col, 7 + b * 1.6);
@@ -1043,11 +1063,13 @@ SCR.home = () => {
   const due = Object.values(S.srs).filter(x => x.due <= Date.now()).length;
   const cl = claimable();
   const dd = DAILY.filter(dailyDone).length;
-  return head('キンニク<span>図鑑</span>', {right: `<button class="iconbtn" data-act="go" data-s="settings" aria-label="せってい">${IC.gear}</button>`}) + `
-  <div class="card hero">${avatar('happy')}<div style="min-width:0">
-    <div class="row" style="justify-content:space-between"><b style="color:var(--or)">Lv.${lv}</b><span class="tag">${title()}</span></div>
+  const bd = buddyM();
+  return head('キンニク<span>図鑑</span>', {right: `<button class="iconbtn" data-act="go" data-s="profile" aria-label="プロフィール">${IC.user}</button><button class="iconbtn" data-act="go" data-s="settings" aria-label="せってい">${IC.gear}</button>`}) + `
+  <button class="card hero" style="width:100%;text-align:left" data-act="go" data-s="profile"><span class="avbox">${avatar('happy')}${bd ? chara(bd, {mood: 'happy', cls: 'buddy'}) : ''}</span><div style="min-width:0">
+    <div style="font-weight:800;font-size:17px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(S.prof.name || 'ななしのトレーニー')}</div>
+    <div class="row" style="justify-content:space-between"><b style="color:var(--or2)">Lv.${lv}</b><span class="tag">${title()}</span></div>
     <div class="bar" style="margin:6px 0 10px"><i style="width:${Math.min(100, (S.xp - pv) / (nx - pv) * 100)}%"></i></div>
-    <div class="bubble">${esc(one(tips))}</div></div></div>
+    <div class="bubble">${esc(one(tips))}</div></div></button>
   <button class="card mis" style="margin-top:10px;width:100%;text-align:left" data-act="tab" data-t="challenge">
     <div class="grow"><b>今日のミッション ${dd}/${DAILY.length}</b><div class="small muted">${cl ? `受けとれるごほうびが${cl}個あるよ！` : 'クリアしてプロテイン缶をもらおう'}</div></div>${cl ? `<span class="btn sm">受けとる</span>` : ''}</button>
   <div class="sec">あそぶ</div>
@@ -1157,7 +1179,7 @@ ACT.train = d => {
 };
 
 // ===== せってい =====
-SCR.settings = () => head('せってい', {noCan: true}) + `<div class="card">
+SCR.settings = () => head('せってい', {noCan: true}) + `<button class="li" style="margin-bottom:12px" data-act="go" data-s="profile">${IC.user.replace('<svg', '<svg style="width:26px;height:26px;flex:none"')}<span class="grow"><b>プロフィール・引き継ぎコード</b><div class="sub2">なまえ・目標・キンニクンの色・相棒・記録の引き継ぎ</div></span></button><div class="card">
   <div class="setting"><label for="sev">効果音の音量</label><input id="sev" type="range" min="0" max="1" step="0.05" value="${S.set.se}" data-inp="se"></div>
   <div class="setting"><label for="supp">頚部の補足12筋もふくめる<div class="small muted">胸鎖乳突筋・斜角筋・舌骨上下筋群。PDFに起始・停止がないため一般的な記載で補っています</div></label><input id="supp" type="checkbox" ${S.set.supp ? 'checked' : ''} data-inp="supp" style="width:24px;height:24px;accent-color:#FF7A1A"></div>
   <div class="setting"><label>記録を消して最初から<div class="small muted">ずかん・缶・★がすべて消えます</div></label>${R.confirmReset ? '<button class="btn sm" style="background:var(--ng);box-shadow:none" data-act="reset2">本当に消す</button>' : '<button class="btn sm sub" data-act="reset1">消す</button>'}</div>
@@ -1169,19 +1191,6 @@ const INP = {
   se: el => { S.set.se = +el.value; save(); se('tap'); },
   supp: el => { S.set.supp = el.checked; save(); },
 };
-
-// ===== はじめての案内 =====
-function intro() {
-  const ov = document.createElement('div'); ov.className = 'gstage';
-  ov.innerHTML = `<div class="gcard" style="text-align:left;width:min(420px,90vw)">
-    <div style="text-align:center">${avatar('happy').replace('class="av"', 'style="width:120px;height:140px"')}</div>
-    <h2 style="margin:4px 0;color:var(--or);text-align:center">キンニク図鑑へようこそ！</h2>
-    <p class="small">1. 筋肉チャレンジやミッションをクリアして<b>プロテイン缶</b>をあつめる<br>2. 缶で<b>ガチャ</b>をひいて筋肉キャラを<b>ずかん</b>に登録<br>3. とっくんで起始・停止・支配神経・作用をきたえる</p>
-    <p class="small muted">はじめに缶を10個プレゼント。さっそく10連ガチャをひいてみよう！</p>
-    <button class="btn" style="width:100%" data-x="go">ガチャへ</button></div>`;
-  document.body.appendChild(ov);
-  ov.querySelector('[data-x]').onclick = () => { S.intro = true; save(); ov.remove(); setTab('gacha'); };
-}
 
 // ===== 起動 =====
 function boot() {
@@ -1665,6 +1674,7 @@ ACT.bopp = d => { R.bopp = d.v; render(); };
 ACT.bpair = d => { R.bpair = d.v; render(); };
 
 let G = null, FS = null;
+const me = () => S.prof.name || 'あなた';
 function fsOpen() { FS = document.createElement('div'); FS.className = 'fullscreen'; document.body.appendChild(FS); document.body.style.overflow = 'hidden'; }
 function fsClose() { if (G && G.timers) G.timers.forEach(clearTimeout); if (G && G.iv) clearInterval(G.iv); G = null; if (FS) FS.remove(); FS = null; document.body.style.overflow = ''; render(); }
 function gT(f, ms) { const t = setTimeout(() => { if (G) f(); }, ms); G.timers.push(t); return t; }
@@ -1716,11 +1726,11 @@ function tugHalf(p) {
     if (G.done && o.ok) cls = 'right'; else if (G.pick[p] === k) cls = 'wrong';
     return `<button class="opt ${cls}" data-act="tugA" data-p="${p}" data-k="${k}">${esc(o.t)}</button>`;
   }).join('');
-  return `<div class="half ${p === 2 ? 'flipped' : ''}"><div class="qtype">${p === 1 ? (G.opp === '2p' ? 'P1' : 'あなた') : 'P2'}</div><div class="qtext">${q.text}</div><div class="opts">${opts}</div><div class="lockmsg">${G.lock[p] && !G.done ? 'お休み中…' : G.done && G.who === p ? 'ひっぱった！' : ''}</div></div>`;
+  return `<div class="half ${p === 2 ? 'flipped' : ''}"><div class="qtype">${p === 1 ? (G.opp === '2p' ? 'P1' : me()) : 'P2'}</div><div class="qtext">${q.text}</div><div class="opts">${opts}</div><div class="lockmsg">${G.lock[p] && !G.done ? 'お休み中…' : G.done && G.who === p ? 'ひっぱった！' : ''}</div></div>`;
 }
 function tugRender() {
   const pct = 50 + G.pos / G.goal * 42;
-  const rope = `<div class="vsbar"><span>${G.opp === '2p' ? 'P2' : 'CPU ' + CPU[G.opp].n}</span>${quitBtn}<span>${G.opp === '2p' ? 'P1' : 'あなた'}</span></div>
+  const rope = `<div class="vsbar"><span>${G.opp === '2p' ? 'P2' : 'CPU ' + CPU[G.opp].n}</span>${quitBtn}<span>${G.opp === '2p' ? 'P1' : me()}</span></div>
     <div class="rope"><div class="line"></div><div class="mark" style="left:8%"></div><div class="mark" style="left:92%"></div><div class="mark" style="left:50%;opacity:.5"></div><div class="knot" style="left:${pct}%"></div></div>`;
   let top;
   if (G.opp === '2p') top = tugHalf(2);
@@ -1745,7 +1755,7 @@ function tugAnswer(p, k) {
   }
   tugRender();
   if (G.done) {
-    if (Math.abs(G.pos) >= G.goal) { G.recap = recapOf(G.recapMs || []); gT(() => bResult(G.pos > 0 ? 1 : 2, G.pos > 0 ? (G.opp === '2p' ? 'P1の勝ち！' : 'あなたの勝ち！') : (G.opp === '2p' ? 'P2の勝ち！' : 'まけちゃった…')), 1200); }
+    if (Math.abs(G.pos) >= G.goal) { G.recap = recapOf(G.recapMs || []); gT(() => bResult(G.pos > 0 ? 1 : 2, G.pos > 0 ? (G.opp === '2p' ? 'P1の勝ち！' : me() + 'の勝ち！') : (G.opp === '2p' ? 'P2の勝ち！' : 'まけちゃった…')), 1200); }
     else gT(tugNext, 1700);
   }
 }
@@ -1767,7 +1777,7 @@ function memStart() {
   memRender();
 }
 function memRender() {
-  const lbl = p => G.opp === '2p' ? 'P' + p : p === 1 ? 'あなた' : 'CPU';
+  const lbl = p => G.opp === '2p' ? 'P' + p : p === 1 ? me() : 'CPU';
   FS.innerHTML = `<div class="vsbar"><span style="color:${G.turn === 2 ? 'var(--or)' : 'var(--mu)'}">${lbl(2)} ${G.score[2]}</span>${quitBtn}<span style="color:${G.turn === 1 ? 'var(--or)' : 'var(--mu)'}">${lbl(1)} ${G.score[1]}</span></div>
   <div class="small" style="text-align:center;font-weight:800;color:var(--or2);margin-bottom:6px">${G.msg || (lbl(G.turn) + 'のばん')}</div>
   <div class="fs-scroll"><div class="mem" style="max-width:640px;margin:0 auto">${G.cards.map((c, k) => {
@@ -1789,7 +1799,7 @@ function memFlip(k) {
       se(G.turn === 1 || G.opp === '2p' ? 'ok' : 'ng'); G.msg = `ペア！ ${MID[a.id].n}`;
       if (G.turn === 1) { track('correct'); addXP(2); }
       memRender();
-      if (G.done.size === G.cards.length) { G.recap = recapOf(G.ms); const s = G.score; gT(() => bResult(s[1] > s[2] ? 1 : s[1] < s[2] ? 2 : 0, s[1] === s[2] ? 'ひきわけ！' : s[1] > s[2] ? (G.opp === '2p' ? 'P1の勝ち！' : 'あなたの勝ち！') : (G.opp === '2p' ? 'P2の勝ち！' : 'まけちゃった…'), `${s[1]} 対 ${s[2]}`), 900); }
+      if (G.done.size === G.cards.length) { G.recap = recapOf(G.ms); const s = G.score; gT(() => bResult(s[1] > s[2] ? 1 : s[1] < s[2] ? 2 : 0, s[1] === s[2] ? 'ひきわけ！' : s[1] > s[2] ? (G.opp === '2p' ? 'P1の勝ち！' : me() + 'の勝ち！') : (G.opp === '2p' ? 'P2の勝ち！' : 'まけちゃった…'), `${s[1]} 対 ${s[2]}`), 900); }
       else if (G.turn === 2 && isCpu()) gT(memCpu, 900);
     }, 700);
   } else {
@@ -1825,7 +1835,7 @@ function karClue(m, others) {
 function karNext() {
   if (!G.left.length) {
     G.recap = recapOf(G.ms); const s = G.score;
-    return bResult(s[1] > s[2] ? 1 : s[1] < s[2] ? 2 : 0, s[1] === s[2] ? 'ひきわけ！' : s[1] > s[2] ? (G.opp === '2p' ? 'P1の勝ち！' : 'あなたの勝ち！') : (G.opp === '2p' ? 'P2の勝ち！' : 'まけちゃった…'), `${s[1]}枚 対 ${s[2]}枚`);
+    return bResult(s[1] > s[2] ? 1 : s[1] < s[2] ? 2 : 0, s[1] === s[2] ? 'ひきわけ！' : s[1] > s[2] ? (G.opp === '2p' ? 'P1の勝ち！' : me() + 'の勝ち！') : (G.opp === '2p' ? 'P2の勝ち！' : 'まけちゃった…'), `${s[1]}枚 対 ${s[2]}枚`);
   }
   G.target = one(G.left); G.clue = karClue(G.target, G.left.filter(x => x !== G.target)); G.taken = 0; G.bad = {}; G.round++;
   karRender();
@@ -1837,7 +1847,7 @@ function karNext() {
 }
 function karHalf(p) {
   const fz = G.frozen[p] > Date.now();
-  return `<div class="half ${p === 2 ? 'flipped' : ''}"><div class="row" style="justify-content:space-between"><span class="qtype">${p === 1 ? (G.opp === '2p' ? 'P1' : 'あなた') : 'P2'}　${G.score[p]}枚</span><span class="lockmsg">${fz ? 'お手つき！' : ''}</span></div>
+  return `<div class="half ${p === 2 ? 'flipped' : ''}"><div class="row" style="justify-content:space-between"><span class="qtype">${p === 1 ? (G.opp === '2p' ? 'P1' : me()) : 'P2'}　${G.score[p]}枚</span><span class="lockmsg">${fz ? 'お手つき！' : ''}</span></div>
     <div class="qbox" style="margin:0;padding:10px 12px;font-size:14.5px;line-height:1.7">${G.clue}</div>
     <div class="kgrid">${G.board.map(m => `<button class="kc ${G.left.includes(m) ? '' : 'gone'} ${G.bad[p] === m.id ? 'bad' : ''}" data-act="karT" data-p="${p}" data-id="${m.id}">${esc(m.n)}</button>`).join('')}</div></div>`;
 }
@@ -1845,7 +1855,7 @@ function karRender() {
   let top;
   if (G.opp === '2p') top = karHalf(2);
   else top = `<div class="half" style="flex:0 0 auto;flex-direction:row;align-items:center;gap:12px">${chara(G.rival, {mood: G.taken === 2 ? 'happy' : G.taken === 1 ? 'sad' : ''}).replace('<svg', '<svg style="width:64px;height:76px"')}<div><b>ライバル ${esc(G.rival.n)}　${G.score[2]}枚</b><div class="small muted">${G.taken === 2 ? 'とった！' : G.cpuMiss ? 'お手つき！' : 'ねらってる…'}</div></div></div>`;
-  FS.innerHTML = top + `<div class="vsbar"><span class="small muted">のこり${G.left.length}枚</span>${quitBtn}<span class="small" style="color:var(--or2)">${G.taken ? (G.taken === 1 ? (G.opp === '2p' ? 'P1' : 'あなた') : (G.opp === '2p' ? 'P2' : 'CPU')) + 'が「' + esc(G.target.n) + '」をとった！' : ''}</span></div>` + karHalf(1);
+  FS.innerHTML = top + `<div class="vsbar"><span class="small muted">のこり${G.left.length}枚</span>${quitBtn}<span class="small" style="color:var(--or2)">${G.taken ? (G.taken === 1 ? (G.opp === '2p' ? 'P1' : me()) : (G.opp === '2p' ? 'P2' : 'CPU')) + 'が「' + esc(G.target.n) + '」をとった！' : ''}</span></div>` + karHalf(1);
 }
 ACT.karT = d => { const p = +d.p, id = +d.id; if (!G || G.taken || G.frozen[p] > Date.now()) return; karTake(p, id); };
 function karTake(p, id) {
@@ -1910,6 +1920,134 @@ ACT.quaT = d => {
     }
   }
 };
+
+// ===== プロフィール（トレーナーカード） =====
+// 記録はこの端末のブラウザに保存。「引き継ぎコード」で別の端末やブラウザへ移せる。
+const NAME_MAX = 12, GOAL_MAX = 30;
+const buddyM = () => S.prof.buddy && S.owned[S.prof.buddy] ? MID[S.prof.buddy] : null;
+const fmtDate = s => { const p = String(s).split('-'); return p.length === 3 ? `${p[0]}年${p[1]}月${p[2]}日` : s; };
+
+function trainerCard() {
+  const p = S.prof, b = buddyM();
+  const stat = (l, v) => `<div style="background:var(--panel2);border:2px solid var(--k);border-radius:14px;padding:8px 10px"><div class="small muted">${l}</div><b style="font-size:19px">${v}</b></div>`;
+  return `<div class="card" style="padding:0;overflow:hidden">
+    <div style="background:var(--or);border-bottom:2px solid var(--k);padding:10px 14px;display:flex;justify-content:space-between;align-items:center"><b>トレーナーカード</b><span class="small" style="font-weight:800">ID ${esc(p.id)}</span></div>
+    <div style="display:grid;grid-template-columns:118px 1fr;gap:10px;align-items:center;padding:14px">
+      <div class="avbox">${avatar('happy')}${b ? chara(b, {mood: 'happy', cls: 'buddy'}) : ''}</div>
+      <div style="min-width:0"><div style="font-size:24px;font-weight:800;line-height:1.3;word-break:break-all">${esc(p.name || 'ななしのトレーニー')}</div>
+        <div class="row wrap" style="gap:6px;margin-top:4px"><span class="tag">Lv.${level()}</span><span class="tag" style="background:var(--or);color:var(--k)">${title()}</span></div>
+        ${p.goal ? `<div class="bubble" style="margin-top:10px">${esc(p.goal)}</div>` : ''}
+        ${b ? `<div class="small muted" style="margin-top:6px">相棒：<b style="color:var(--or2)">${esc(b.n)}</b></div>` : ''}</div>
+    </div>
+    <div class="grid2" style="padding:0 14px 14px">${stat('ずかん', ownedCount() + '体')}${stat('チャレンジの★', starSum())}${stat('累計正解', S.stats.correct)}${stat('最高連続正解', S.stats.best)}${stat('対戦の勝ち', S.stats.wins)}${stat('ガチャ', S.stats.pulls + '回')}</div>
+    <div class="small muted" style="padding:0 14px 12px">${fmtDate(p.since)}からトレーニング中</div>
+  </div>`;
+}
+
+SCR.profile = () => {
+  const p = S.prof, b = buddyM();
+  return head('プロフィール') + trainerCard() + `
+  <div class="sec">プロフィールを編集</div>
+  <div class="card">
+    <label for="pname" style="font-weight:800">なまえ <span class="small muted">（${NAME_MAX}文字まで）</span></label>
+    <input id="pname" class="search" style="margin-top:6px" maxlength="${NAME_MAX}" value="${esc(p.name)}" placeholder="例：きんにく太郎" autocomplete="nickname" data-inp="perr">
+    <div id="perr" class="small" style="color:var(--ng);min-height:1.4em;margin-top:4px"></div>
+    <label for="pgoal" style="font-weight:800">ひとこと・目標 <span class="small muted">（${GOAL_MAX}文字まで・なくてもOK）</span></label>
+    <input id="pgoal" class="search" style="margin-top:6px" maxlength="${GOAL_MAX}" value="${esc(p.goal)}" placeholder="例：国試まであと100日！" data-inp="perr">
+    <div style="font-weight:800;margin-top:14px">キンニクンの色</div>
+    <div class="row wrap" style="gap:8px;margin-top:6px">${Object.entries(AV_COL).map(([k, v]) => `<button class="chip tap" data-act="pcolor" data-v="${k}" style="display:inline-flex;align-items:center;gap:6px;${p.color === k ? 'background:var(--or);border-color:var(--k);font-weight:800' : ''}"><i style="width:16px;height:16px;border-radius:50%;background:${v.c[1]};border:2px solid var(--k);display:inline-block"></i>${v.n}</button>`).join('')}</div>
+    <div style="font-weight:800;margin-top:14px">相棒の筋肉</div>
+    <button class="li" style="margin-top:6px" data-act="go" data-s="buddy">${b ? chara(b, {cls: 'mini'}) : ''}<span class="grow"><b>${b ? esc(b.n) : 'まだえらんでいません'}</b><div class="sub2">ずかんに登録した筋からえらべます</div></span>えらぶ</button>
+    <button class="btn" style="width:100%;margin-top:16px" data-act="psave">保存する</button>
+  </div>
+  <div class="sec">引き継ぎコード</div>
+  <div class="card">
+    <div class="small">記録はこの端末のブラウザに保存されています。別のスマホ・iPad・ブラウザで続きを遊ぶときは、コードをコピーして、向こうの「コードで読みこむ」に貼りつけてください。</div>
+    <button class="btn sub" style="width:100%;margin-top:10px" data-act="pexport">コードをコピーする</button>
+    <textarea id="pcode" class="search" style="margin-top:10px;height:84px;resize:vertical;font-size:12px;-webkit-user-select:text;user-select:text" placeholder="ここに引き継ぎコードを貼りつけ" data-inp="pcerr"></textarea>
+    <div id="pcerr" class="small" style="color:var(--ng);min-height:1.4em;margin-top:4px"></div>
+    ${R.confirmImport ? `<div class="memo" style="margin-top:4px">いまの記録は、コードの記録に<b>置きかわります</b>。よろしいですか？<div class="grid2" style="margin-top:8px"><button class="btn sm sub" data-act="pimportNo">やめる</button><button class="btn sm" data-act="pimportYes">読みこむ</button></div></div>` : `<button class="btn cream" style="width:100%" data-act="pimport">コードで読みこむ</button>`}
+  </div>`;
+};
+ACT.pcolor = d => { se('tap'); S.prof.color = d.v; save(); keepInputs(() => render()); };
+// 入力中の文字を消さずに再描画
+function keepInputs(fn) {
+  const n = document.getElementById('pname'), g = document.getElementById('pgoal');
+  const nv = n && n.value, gv = g && g.value;
+  fn();
+  const n2 = document.getElementById('pname'), g2 = document.getElementById('pgoal');
+  if (n2 && nv !== undefined) n2.value = nv; if (g2 && gv !== undefined) g2.value = gv;
+}
+INP.perr = () => { const e = document.getElementById('perr'); if (e) e.textContent = ''; };
+INP.pcerr = () => { const e = document.getElementById('pcerr'); if (e) e.textContent = ''; };
+ACT.psave = () => {
+  const name = document.getElementById('pname').value.trim(), goal = document.getElementById('pgoal').value.trim();
+  const err = document.getElementById('perr');
+  if (!name) { err.textContent = 'なまえを入れてください'; se('ng'); return; }
+  if ([...name].length > NAME_MAX) { err.textContent = `なまえは${NAME_MAX}文字までです`; se('ng'); return; }
+  S.prof.name = name; S.prof.goal = [...goal].slice(0, GOAL_MAX).join('');
+  save(); se('get'); toast('プロフィールを保存しました'); render(true);
+};
+SCR.buddy = () => {
+  const own = pool().filter(m => S.owned[m.id]);
+  return head('相棒をえらぶ') + (own.length
+    ? `<div class="small muted" style="margin-bottom:10px">ホームとトレーナーカードで、キンニクンのとなりにいてくれます。</div><div class="zgrid">${own.map(m => zcard(m, 'setbuddy')).join('')}</div>${S.prof.buddy ? '<button class="btn sub" style="width:100%;margin-top:14px" data-act="setbuddy" data-id="0">相棒をはずす</button>' : ''}`
+    : '<div class="empty">まだずかんに筋がいません。ガチャで仲間にしよう！</div><button class="btn" style="width:100%" data-act="tab" data-t="gacha">ガチャへ</button>');
+};
+ACT.setbuddy = d => { S.prof.buddy = +d.id; save(); se('get'); toast(+d.id ? MID[d.id].n + 'が相棒になりました' : '相棒をはずしました'); back(); };
+
+// 引き継ぎコード：記録全体を文字列にする
+const CODE_HEAD = 'KZ1-';
+function exportCode() { return CODE_HEAD + btoa(unescape(encodeURIComponent(JSON.stringify(S)))); }
+ACT.pexport = () => {
+  const code = exportCode(), ta = document.getElementById('pcode');
+  const fallback = () => { ta.value = code; ta.focus(); ta.select(); toast('コードを下のわくに出しました。選んでコピーしてください'); };
+  try { navigator.clipboard.writeText(code).then(() => { se('get'); toast('引き継ぎコードをコピーしました'); }, fallback); } catch (e) { fallback(); }
+};
+function parseCode(t) {
+  t = (t || '').replace(/\s+/g, '');
+  if (!t.startsWith(CODE_HEAD)) return null;
+  try { const d = JSON.parse(decodeURIComponent(escape(atob(t.slice(CODE_HEAD.length))))); return d && typeof d === 'object' && d.owned && d.stats ? d : null; } catch (e) { return null; }
+}
+ACT.pimport = () => {
+  const t = document.getElementById('pcode').value, err = document.getElementById('pcerr');
+  if (!t.trim()) { err.textContent = '引き継ぎコードを貼りつけてください'; se('ng'); return; }
+  if (!parseCode(t)) { err.textContent = 'コードが読めませんでした。最初から最後まで全部コピーできているか確かめてください'; se('ng'); return; }
+  R.pendingCode = t; R.confirmImport = true; render();
+  const ta = document.getElementById('pcode'); if (ta) ta.value = t;
+};
+ACT.pimportNo = () => { R.confirmImport = false; R.pendingCode = null; render(); };
+ACT.pimportYes = () => {
+  const d = parseCode(R.pendingCode); R.confirmImport = false; R.pendingCode = null;
+  if (!d) { render(); return; }
+  try { localStorage.setItem(KEY, JSON.stringify(d)); } catch (e) {}
+  S = DEF(); load(); S.intro = true; save();
+  se('get'); toast('記録を読みこみました'); R.stack = []; R.tab = 'home'; render(true);
+};
+
+// はじめての案内（なまえを決める）
+function intro() {
+  const ov = document.createElement('div'); ov.className = 'gstage';
+  ov.innerHTML = `<div class="gcard" style="text-align:left;width:min(420px,92vw)">
+    <div style="text-align:center">${avatar('happy').replace('class="av"', 'style="width:110px;height:128px"')}</div>
+    <h2 style="margin:2px 0 6px;text-align:center">キンニク<span style="color:var(--or)">図鑑</span>へようこそ！</h2>
+    <p class="small" style="margin:0 0 10px">1. 筋肉チャレンジやミッションをクリアして<b>プロテイン缶</b>をあつめる<br>2. 缶で<b>ガチャ</b>をひいて筋肉キャラを<b>ずかん</b>に登録<br>3. とっくんで起始・停止・支配神経・作用をきたえる</p>
+    <label for="iname" style="font-weight:800">あなたのなまえは？</label>
+    <input id="iname" class="search" style="margin-top:6px" maxlength="${NAME_MAX}" placeholder="例：きんにく太郎" autocomplete="nickname">
+    <div id="ierr" class="small" style="color:var(--ng);min-height:1.4em;margin-top:4px"></div>
+    <p class="small muted" style="margin:0 0 10px">あとからプロフィールで変えられます。はじめに缶を10個プレゼント！</p>
+    <button class="btn" style="width:100%" data-x="go">はじめる（10連ガチャへ）</button>
+    <button class="small muted" style="width:100%;margin-top:10px;text-decoration:underline" data-x="have">引き継ぎコードをもっている</button></div>`;
+  document.body.appendChild(ov);
+  const inp = ov.querySelector('#iname'), err = ov.querySelector('#ierr');
+  inp.addEventListener('input', () => err.textContent = '');
+  ov.querySelector('[data-x="go"]').onclick = () => {
+    const name = inp.value.trim();
+    if (!name) { err.textContent = 'なまえを入れてください'; se('ng'); inp.focus(); return; }
+    S.prof.name = [...name].slice(0, NAME_MAX).join(''); S.intro = true; save(); ov.remove(); setTab('gacha');
+  };
+  ov.querySelector('[data-x="have"]').onclick = () => { S.intro = true; save(); ov.remove(); R.tab = 'home'; R.stack = [{name: 'profile'}]; render(true); setTimeout(() => { const t = document.getElementById('pcode'); if (t) t.scrollIntoView({block: 'center'}); }, 50); };
+}
 
 boot();
 if('serviceWorker' in navigator){addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));}
